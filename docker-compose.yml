@@ -1,0 +1,53 @@
+services:
+  mariadb:
+    image: 'bitnamilegacy/mariadb:latest'
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+      - MARIADB_USER=bn_myapp
+      - MARIADB_DATABASE=bitnami_myapp
+      - MARIADB_PASSWORD=b1tnam1_my@pp
+    volumes:
+      - 'mariadb_data:/bitnami/mariadb'
+    networks:
+      - laravel-network
+
+  application:
+    image: php:8.4-fpm
+    working_dir: /app
+    volumes:
+      - ./src:/app
+    depends_on:
+      - mariadb
+    networks:
+      - laravel-network
+    ports:
+      - "8000:8000"
+    # Instalar extensiones necesarias
+    command: >
+      bash -c "
+      docker-php-ext-install pdo pdo_mysql &&
+      php artisan serve --host=0.0.0.0 --port=8000
+      "
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: phpmyadmin
+    environment:
+      PMA_HOST: mariadb
+      PMA_PORT: 3306
+      PMA_USER: bn_myapp
+      PMA_PASSWORD: b1tnam1_my@pp
+    ports:
+      - "8081:80"
+    depends_on:
+      - mariadb
+    networks:
+      - laravel-network
+
+volumes:
+  mariadb_data:
+    driver: local
+
+networks:
+  laravel-network:
+    driver: bridge
